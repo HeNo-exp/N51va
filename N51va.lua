@@ -4033,6 +4033,21 @@ function N51va:Window(opts)
 			setIconColor(icon, txtCol)
 		end
 
+		local function moveUnderlineTo(rBtn, animate)
+			task.defer(function()
+				if not rBtn.Parent or not routeBar.Parent then return end
+				local x = rBtn.AbsolutePosition.X - routeBar.AbsolutePosition.X
+				local w = rBtn.AbsoluteSize.X
+				if w <= 0 then return end
+				if animate then
+					tween(routeUnderline, TWEEN_SMOOTH, { Position = UDim2.new(0, x, 1, -2), Size = UDim2.fromOffset(w, 2) })
+				else
+					routeUnderline.Position = UDim2.new(0, x, 1, -2)
+					routeUnderline.Size = UDim2.fromOffset(w, 2)
+				end
+			end)
+		end
+
 		function tabObj:Select(noAnim)
 			for _, other in ipairs(win._tabs) do
 				other._page.Visible = false
@@ -4051,6 +4066,7 @@ function N51va:Window(opts)
 			win._activeTab = self
 			if self._implicitRoute and self._implicitRoute._syncLayout then self._implicitRoute._syncLayout() end
 			if self._activeRoute and self._activeRoute._syncLayout then self._activeRoute._syncLayout() end
+			if self._activeRoute and self._activeRoute._btn then moveUnderlineTo(self._activeRoute._btn, false) end
 		end
 
 		tabObj._page = page
@@ -4073,21 +4089,6 @@ function N51va:Window(opts)
 			win:_closePopup()
 			tabObj:Select()
 		end)
-
-		local function moveUnderlineTo(rBtn, animate)
-			task.defer(function()
-				if not rBtn.Parent or not routeBar.Parent then return end
-				local x = rBtn.AbsolutePosition.X - routeBar.AbsolutePosition.X
-				local w = rBtn.AbsoluteSize.X
-				if w <= 0 then return end
-				if animate then
-					tween(routeUnderline, TWEEN_SMOOTH, { Position = UDim2.new(0, x, 1, -2), Size = UDim2.fromOffset(w, 2) })
-				else
-					routeUnderline.Position = UDim2.new(0, x, 1, -2)
-					routeUnderline.Size = UDim2.fromOffset(w, 2)
-				end
-			end)
-		end
 
 		function tabObj:Route(rOpts)
 			rOpts = rOpts or {}
