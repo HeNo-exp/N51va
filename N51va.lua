@@ -3398,6 +3398,9 @@ function N51va:Window(opts)
 				sec.Frame.Visible = (q == "") or (visibleCount > 0)
 				tabMatches += visibleCount
 			end
+			for _, sec in ipairs(tab._allSections) do
+				if sec._syncLayout then sec._syncLayout(); break end
+			end
 			if tabMatches > 0 then
 				if tab == self._activeTab then activeHasMatch = true end
 				if not firstMatchingTab then firstMatchingTab = tab end
@@ -3552,6 +3555,61 @@ function N51va:Window(opts)
 						table.insert(visibleSecs, sec)
 					end
 				end
+				-- Masonry skyline packing when auto row alignment is disabled (and no nested sub-bar)
+				if not routeObj._alignRows and #routeObj._subRoutes == 0 then
+					if routeLayout.Parent then routeLayout.Parent = nil end
+					routePage.AutomaticCanvasSize = Enum.AutomaticSize.None
+					local availW = math.floor((routePage.AbsoluteWindowSize.X > 0 and routePage.AbsoluteWindowSize.X or routePage.AbsoluteSize.X) - 8)
+					if availW < 40 then return end
+					local gap = 10
+					local segs = { { x0 = 0, x1 = availW, y = 0 } }
+					local maxBottom = 0
+					for _, sec in ipairs(visibleSecs) do
+						sec._sizeConstraint.MinSize = Vector2.new(0, (sec._effectiveNoSlide and sec._fixedH) or 0)
+						local w = sec.Frame.AbsoluteSize.X > 0 and sec.Frame.AbsoluteSize.X or math.max(40, math.floor(sec._wScale * availW + sec._wOff))
+						w = math.min(w, availW)
+						local h = math.max(sec.Frame.AbsoluteSize.Y, getSectionNaturalHeight(sec))
+						local bestX, bestY = 0, math.huge
+						local tried = {}
+						local function tryCand(cx)
+							if tried[cx] or (cx + w) > (availW + 4) then return end
+							tried[cx] = true
+							local cy = 0
+							for _, seg in ipairs(segs) do
+								if seg.x1 > cx and seg.x0 < (cx + w) then
+									if seg.y > cy then cy = seg.y end
+								end
+							end
+							if cy < bestY or (cy == bestY and cx < bestX) then
+								bestX, bestY = cx, cy
+							end
+						end
+						tryCand(0)
+						for _, seg in ipairs(segs) do tryCand(seg.x1) end
+						sec.Frame.Position = UDim2.fromOffset(bestX, bestY)
+						maxBottom = math.max(maxBottom, bestY + h)
+						local ax, bx = bestX, math.min(availW, bestX + w + gap)
+						local newY = bestY + h + gap
+						local nextSegs, inserted = {}, false
+						for _, seg in ipairs(segs) do
+							if seg.x1 <= ax or seg.x0 >= bx then
+								table.insert(nextSegs, seg)
+							else
+								if seg.x0 < ax then table.insert(nextSegs, { x0 = seg.x0, x1 = ax, y = seg.y }) end
+								if not inserted then table.insert(nextSegs, { x0 = ax, x1 = bx, y = newY }); inserted = true end
+								if seg.x1 > bx then table.insert(nextSegs, { x0 = bx, x1 = seg.x1, y = seg.y }) end
+							end
+						end
+						segs = nextSegs
+					end
+					routePage.CanvasSize = UDim2.fromOffset(0, maxBottom + 16)
+					return
+				end
+				if not routeLayout.Parent then
+					routeLayout.Parent = routePage
+					routePage.AutomaticCanvasSize = Enum.AutomaticSize.Y
+					routePage.CanvasSize = UDim2.new()
+				end
 				if not routeObj._alignRows then
 					for _, sec in ipairs(visibleSecs) do
 						sec._sizeConstraint.MinSize = Vector2.new(0, (sec._effectiveNoSlide and sec._fixedH) or 0)
@@ -3589,8 +3647,11 @@ function N51va:Window(opts)
 			end)
 		end
 
+		routeObj._syncLayout = syncRowAlignment
 		routeLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(syncRowAlignment)
 		routePage:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncRowAlignment)
+		routePage:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(syncRowAlignment)
+		routePage:GetPropertyChangedSignal("Visible"):Connect(syncRowAlignment)
 
 		function routeObj:SetNoSlide(enabled)
 			self._noSlide = enabled == true
@@ -3696,6 +3757,7 @@ function N51va:Window(opts)
 				_effectiveNoSlide = secNoSlide == true,
 				_scrollFrame = secScroll,
 				_sizeConstraint = sizeConstraint,
+				_syncLayout = syncRowAlignment,
 				Frame = secFrame,
 			}, ContainerMixin)
 
@@ -3987,6 +4049,8 @@ function N51va:Window(opts)
 			end
 			setTabVisual(true, not noAnim)
 			win._activeTab = self
+			if self._implicitRoute and self._implicitRoute._syncLayout then self._implicitRoute._syncLayout() end
+			if self._activeRoute and self._activeRoute._syncLayout then self._activeRoute._syncLayout() end
 		end
 
 		tabObj._page = page
