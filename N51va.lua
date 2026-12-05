@@ -54,7 +54,7 @@ N51va.DefaultTheme = {
 	TextSecondary = Color3.fromRGB(198, 198, 206),
 	TextMuted = Color3.fromRGB(154, 154, 166),
 	Danger = Color3.fromRGB(235, 87, 87),
-	CornerRadius = 7,
+	CornerRadius = 10,
 	Font = Enum.Font.GothamMedium,
 	FontBold = Enum.Font.GothamBold,
 	MonoFont = Enum.Font.Code,
@@ -267,6 +267,54 @@ local function buildIcon(parent, iconName, color, sizePx, transparency)
 	})
 end
 
+local function attachMainIcon(hostFrame, win, initialOpts)
+	local layer = create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		ZIndex = 0,
+		Parent = hostFrame,
+	}, { create("UICorner", { CornerRadius = UDim.new(0, 10) }) })
+
+	local currentIconInst
+	local currentSpec
+	local function apply(spec)
+		if currentIconInst then currentIconInst:Destroy(); currentIconInst = nil end
+		if not spec then currentSpec = nil; return end
+		local cfg = type(spec) == "table" and spec or { Icon = spec }
+		currentSpec = cfg
+		local sz = cfg.Size or 68
+		local transp = cfg.Transparency
+		if transp == nil and cfg.Opacity ~= nil then
+			transp = 1 - math.clamp(cfg.Opacity, 0, 1)
+		end
+		if transp == nil then transp = 0.84 end
+		local col = cfg.Color or win.Theme.TextMuted
+		local ic = buildIcon(layer, cfg.Icon or "activity", col, sz, transp)
+		local posMode = cfg.Position or "Right"
+		local off = cfg.Offset or Vector2.new(-14, 0)
+		if typeof(posMode) == "UDim2" then
+			ic.AnchorPoint = cfg.AnchorPoint or Vector2.new(0.5, 0.5)
+			ic.Position = posMode
+		elseif posMode == "BottomRight" then
+			ic.AnchorPoint = Vector2.new(1, 1)
+			ic.Position = UDim2.new(1, off.X, 1, off.Y ~= 0 and off.Y or -8)
+		elseif posMode == "TopRight" then
+			ic.AnchorPoint = Vector2.new(1, 0)
+			ic.Position = UDim2.new(1, off.X, 0, off.Y ~= 0 and off.Y or 8)
+		else
+			ic.AnchorPoint = Vector2.new(1, 0.5)
+			ic.Position = UDim2.new(1, off.X, 0.5, off.Y)
+		end
+		currentIconInst = ic
+	end
+	win:_onThemeUpdate(function()
+		if currentSpec and not currentSpec.Color then apply(currentSpec) end
+	end)
+	if initialOpts then apply(initialOpts) end
+	return apply
+end
+
 local function setIconColor(icon, color)
 	if not icon then return end
 	if icon:IsA("ImageLabel") then
@@ -443,6 +491,67 @@ function ContainerMixin:Subheading(opts)
 	return api
 end
 
+function ContainerMixin:Stat(opts)
+	opts = opts or {}
+	local win = self._window
+	local wrap = create("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = self._container,
+	}, {
+		create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }),
+	})
+	local titleLbl = create("TextLabel", {
+		Size = UDim2.new(1, -60, 0, 15),
+		BackgroundTransparency = 1,
+		Font = win.Theme.Font,
+		Text = opts.Title or "Metric",
+		TextSize = 12,
+		TextColor3 = win.Theme.TextMuted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = wrap,
+	})
+	win:_bindTheme(titleLbl, "TextColor3", "TextMuted")
+
+	local valLbl = create("TextLabel", {
+		Size = UDim2.new(1, -60, 0, 30),
+		BackgroundTransparency = 1,
+		Font = win.Theme.FontBold,
+		Text = tostring(opts.Value or "0"),
+		TextSize = opts.ValueSize or 26,
+		TextColor3 = opts.ValueColor or win.Theme.TextPrimary,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = wrap,
+	})
+	if not opts.ValueColor then win:_bindTheme(valLbl, "TextColor3", "TextPrimary") end
+
+	local deltaLbl = create("TextLabel", {
+		Size = UDim2.new(1, -50, 0, 14),
+		BackgroundTransparency = 1,
+		Font = win.Theme.Font,
+		Text = tostring(opts.Delta or ""),
+		TextSize = 11,
+		TextColor3 = opts.DeltaColor or Color3.fromRGB(52, 199, 89),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Visible = opts.Delta ~= nil and opts.Delta ~= "",
+		Parent = wrap,
+	})
+
+	self:_registerControl(wrap, (opts.Title or "") .. " " .. tostring(opts.Value or ""))
+	local api = {}
+	function api:SetValue(v, delta, deltaCol)
+		valLbl.Text = tostring(v)
+		if delta ~= nil then
+			deltaLbl.Text = tostring(delta)
+			deltaLbl.Visible = delta ~= ""
+		end
+		if deltaCol then deltaLbl.TextColor3 = deltaCol end
+	end
+	return api
+end
+
 function ContainerMixin:Card(opts)
 	opts = opts or {}
 	local win = self._window
@@ -509,13 +618,16 @@ function ContainerMixin:Card(opts)
 	end
 
 	self:_registerControl(cardFrame, (opts.Title or "") .. " " .. (opts.Description or ""))
+	local setMainIconFn = attachMainIcon(cardFrame, win, opts.MainIcon)
 
-	return setmetatable({
+	local cardApi = setmetatable({
 		_window = win,
 		_container = cardFrame,
 		_controls = {},
 		Frame = cardFrame,
 	}, ContainerMixin)
+	function cardApi:SetMainIcon(iconOpts) setMainIconFn(iconOpts) end
+	return cardApi
 end
 
 local function buildStyledButton(parent, win, bOpts, sizeUdim, posUdim)
@@ -2882,13 +2994,13 @@ function N51va:Window(opts)
 
 	if opts.Search ~= false then
 		local searchWrap = create("Frame", {
-			Size = UDim2.fromOffset(200, 30),
-			Position = UDim2.new(1, -296, 0.5, -15),
+			Size = UDim2.fromOffset(224, 30),
+			Position = UDim2.new(1, -318, 0.5, -15),
 			BackgroundColor3 = theme.ControlBg,
 			BorderSizePixel = 0,
 			Parent = header,
 		}, {
-			create("UICorner", { CornerRadius = UDim.new(0, 5) }),
+			create("UICorner", { CornerRadius = UDim.new(0, 7) }),
 			create("UIStroke", { Color = theme.Border, Thickness = 1 }),
 		})
 		local sStroke = searchWrap:FindFirstChildOfClass("UIStroke")
@@ -2899,8 +3011,25 @@ function N51va:Window(opts)
 		searchIc.Position = UDim2.new(0, 10, 0.5, -7)
 		if searchIc:IsA("ImageLabel") then win:_bindTheme(searchIc, "ImageColor3", "TextMuted") end
 
+		local kbdHint = create("TextLabel", {
+			Size = UDim2.fromOffset(42, 18),
+			Position = UDim2.new(1, -48, 0.5, -9),
+			BackgroundColor3 = theme.TrackOff,
+			BorderSizePixel = 0,
+			Font = theme.MonoFont,
+			Text = "Ctrl+F",
+			TextSize = 9,
+			TextColor3 = theme.TextMuted,
+			Parent = searchWrap,
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(0, 4) }),
+			create("UIStroke", { Color = theme.Border, Thickness = 1 }),
+		})
+		win:_bindTheme(kbdHint, "BackgroundColor3", "TrackOff")
+		win:_bindTheme(kbdHint, "TextColor3", "TextMuted")
+
 		local searchInput = create("TextBox", {
-			Size = UDim2.new(1, -34, 1, 0),
+			Size = UDim2.new(1, -82, 1, 0),
 			Position = UDim2.fromOffset(30, 0),
 			BackgroundTransparency = 1,
 			Font = theme.Font,
@@ -2916,12 +3045,18 @@ function N51va:Window(opts)
 		win:_bindTheme(searchInput, "TextColor3", "TextPrimary")
 		win:_bindTheme(searchInput, "PlaceholderColor3", "TextMuted")
 
-		searchInput.Focused:Connect(function() tween(sStroke, TWEEN_FAST, { Color = win.Theme.BorderHover }) end)
-		searchInput.FocusLost:Connect(function() tween(sStroke, TWEEN_FAST, { Color = win.Theme.Border }) end)
+		searchInput.Focused:Connect(function() tween(sStroke, TWEEN_FAST, { Color = win.Theme.BorderHover }); kbdHint.Visible = false end)
+		searchInput.FocusLost:Connect(function() tween(sStroke, TWEEN_FAST, { Color = win.Theme.Border }); kbdHint.Visible = (searchInput.Text == "") end)
 		searchInput:GetPropertyChangedSignal("Text"):Connect(function()
 			win._searchQuery = searchInput.Text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+			kbdHint.Visible = (searchInput.Text == "")
 			win:_applySearchFilter()
 		end)
+		win:_trackConn(UserInputService.InputBegan:Connect(function(inp, gpe)
+			if not gpe and inp.KeyCode == Enum.KeyCode.F and (UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)) then
+				if win._visible then searchInput:CaptureFocus() end
+			end
+		end))
 	end
 
 	-- Header Window Controls (Minimize/Hide & Close)
@@ -3748,12 +3883,37 @@ function N51va:Window(opts)
 			Parent = routePage,
 		})
 
+		local gridEnabled = false
+		local gridColumns = 12
+		local gridRowH = 34
+		local gridGap = 10
+		local gridLayoutMap = {}
+		local animateNextGrid = false
+
+		local function loadGridConfig(raw)
+			if not raw then gridEnabled = false; return end
+			gridEnabled = true
+			if type(raw) ~= "table" then return end
+			gridColumns = raw.Columns or raw.Cols or gridColumns
+			gridRowH = raw.RowHeight or gridRowH
+			gridGap = raw.Gap or gridGap
+			local srcMap = raw.Layout or raw
+			gridLayoutMap = {}
+			for k, v in pairs(srcMap) do
+				if type(v) == "table" and (v.w or v.h or v.x or v.y) then
+					gridLayoutMap[k] = v
+				end
+			end
+		end
+		loadGridConfig(routeOpts.Grid or tab._grid)
+
 		local routeObj = {
 			Title = routeOpts.Title or "Route",
 			Page = routePage,
 			_layout = routeLayout,
 			_noSlide = isNoSlide == true,
 			_alignRows = alignRows,
+			_gridEnabled = gridEnabled,
 			_sections = {},
 			_subRoutes = {},
 			_subBar = nil,
@@ -3771,6 +3931,69 @@ function N51va:Window(opts)
 					if sec.Frame.Visible and sec._sizeConstraint then
 						table.insert(visibleSecs, sec)
 					end
+				end
+				-- 12-column explicit Grid layout (equal Y sorted in declaration order)
+				if routeObj._gridEnabled and #routeObj._subRoutes == 0 then
+					if routeLayout.Parent then routeLayout.Parent = nil end
+					routePage.AutomaticCanvasSize = Enum.AutomaticSize.None
+					local availW = math.floor((routePage.AbsoluteWindowSize.X > 0 and routePage.AbsoluteWindowSize.X or routePage.AbsoluteSize.X) - 12)
+					if availW < 40 then return end
+					local colW = (availW - (gridColumns - 1) * gridGap) / gridColumns
+					local items = {}
+					for _, sec in ipairs(visibleSecs) do
+						local spec = sec._gridSpec or (sec._id and gridLayoutMap[sec._id]) or {}
+						local gy = tonumber(spec.y) or 0
+						table.insert(items, {
+							sec = sec,
+							x = spec.x ~= nil and tonumber(spec.x) or nil,
+							y = gy,
+							w = math.clamp(tonumber(spec.w) or 6, 1, gridColumns),
+							h = math.max(1, tonumber(spec.h) or 4),
+							order = sec._declOrder or 0,
+						})
+					end
+					table.sort(items, function(a, b)
+						if a.y == b.y then return a.order < b.order end
+						return a.y < b.y
+					end)
+					local rowCursorX = {}
+					local maxBottom = 0
+					local anim = animateNextGrid
+					animateNextGrid = false
+					for _, it in ipairs(items) do
+						local gx = it.x
+						if gx == nil then
+							gx = rowCursorX[it.y] or 0
+							rowCursorX[it.y] = gx + it.w
+						else
+							rowCursorX[it.y] = math.max(rowCursorX[it.y] or 0, gx + it.w)
+						end
+						gx = math.clamp(gx, 0, gridColumns - it.w)
+						local px = math.floor(gx * (colW + gridGap) + 0.5)
+						local pw = math.floor(it.w * colW + (it.w - 1) * gridGap + 0.5)
+						local py = math.floor(it.y * (gridRowH + gridGap) + 0.5)
+						local ph = math.floor(it.h * gridRowH + (it.h - 1) * gridGap + 0.5)
+						local f = it.sec.Frame
+						f.AutomaticSize = Enum.AutomaticSize.None
+						it.sec._sizeConstraint.MinSize = Vector2.new(0, 0)
+						if it.sec._scrollFrame then
+							it.sec._scrollFrame.AutomaticSize = Enum.AutomaticSize.None
+							it.sec._scrollFrame.Size = UDim2.new(1, -4, 1, -8)
+							it.sec._scrollFrame.Position = UDim2.fromOffset(0, 4)
+							local overflow = it.sec._container and (it.sec._container.AbsoluteSize.Y > ph + 2)
+							it.sec._scrollFrame.ScrollingEnabled = overflow == true
+							it.sec._scrollFrame.ScrollBarThickness = overflow and 2 or 0
+						end
+						if anim then
+							tween(f, TWEEN_SMOOTH, { Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(pw, ph) })
+						else
+							f.Position = UDim2.fromOffset(px, py)
+							f.Size = UDim2.fromOffset(pw, ph)
+						end
+						maxBottom = math.max(maxBottom, py + ph)
+					end
+					routePage.CanvasSize = UDim2.fromOffset(0, maxBottom + 16)
+					return
 				end
 				-- Masonry skyline packing when auto row alignment is disabled (and no nested sub-bar)
 				if not routeObj._alignRows and #routeObj._subRoutes == 0 then
@@ -3888,22 +4111,34 @@ function N51va:Window(opts)
 			syncRowAlignment()
 		end
 
+		function routeObj:SetGridLayout(layoutMap, animate)
+			if type(layoutMap) == "table" then
+				loadGridConfig(layoutMap)
+				self._gridEnabled = true
+				animateNextGrid = animate ~= false
+				syncRowAlignment()
+			end
+		end
+
 		function routeObj:Section(secOpts)
 			secOpts = secOpts or {}
 			local wScale, wOff = parseWidthSpec(secOpts.Width)
 			local fixedH = secOpts.Height
 			local ownNoSlide = secOpts.NoSlide == true
 			local secNoSlide = ownNoSlide or self._noSlide or tab._noSlide
+			local usesGrid = routeObj._gridEnabled == true
 
 			local secFrame = create("Frame", {
 				Size = (fixedH and not secNoSlide) and UDim2.new(wScale, wOff, 0, fixedH) or UDim2.new(wScale, wOff, 0, 0),
 				AutomaticSize = (fixedH and not secNoSlide) and Enum.AutomaticSize.None or Enum.AutomaticSize.Y,
 				BackgroundColor3 = win.Theme.CardBg,
 				BorderSizePixel = 0,
+				ClipsDescendants = usesGrid,
 				Parent = routePage,
 			}, {
-				create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+				create("UICorner", { CornerRadius = UDim.new(0, 10) }),
 				create("UIStroke", { Color = win.Theme.Border, Thickness = 1 }),
+				create("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(224, 224, 232)) }),
 			})
 			local sizeConstraint = create("UISizeConstraint", {
 				MinSize = Vector2.new(0, (secNoSlide and fixedH) or 0),
@@ -3912,21 +4147,24 @@ function N51va:Window(opts)
 			win:_bindTheme(secFrame, "BackgroundColor3", "CardBg")
 			win:_bindTheme(secFrame:FindFirstChildOfClass("UIStroke"), "Color", "Border")
 
+			local setMainIconFn = attachMainIcon(secFrame, win, secOpts.MainIcon)
+
 			local containerParent = secFrame
 			local secScroll = nil
-			if fixedH then
+			if fixedH or usesGrid then
 				secScroll = create("ScrollingFrame", {
-					Size = secNoSlide and UDim2.new(1, 0, 0, 0) or UDim2.new(1, -4, 1, -8),
-					Position = secNoSlide and UDim2.fromOffset(0, 0) or UDim2.fromOffset(0, 4),
-					AutomaticSize = secNoSlide and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
+					Size = (secNoSlide and not usesGrid) and UDim2.new(1, 0, 0, 0) or UDim2.new(1, -4, 1, -8),
+					Position = (secNoSlide and not usesGrid) and UDim2.fromOffset(0, 0) or UDim2.fromOffset(0, 4),
+					AutomaticSize = (secNoSlide and not usesGrid) and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
 					BackgroundTransparency = 1,
 					BorderSizePixel = 0,
-					ScrollingEnabled = not secNoSlide,
-					ScrollBarThickness = secNoSlide and 0 or 2,
+					ScrollingEnabled = not secNoSlide and not usesGrid,
+					ScrollBarThickness = (secNoSlide or usesGrid) and 0 or 2,
 					ScrollBarImageColor3 = win.Theme.TrackOff,
 					ScrollBarImageTransparency = 0.4,
 					AutomaticCanvasSize = Enum.AutomaticSize.Y,
 					CanvasSize = UDim2.new(),
+					ZIndex = 2,
 					Parent = secFrame,
 				})
 				containerParent = secScroll
@@ -3936,6 +4174,7 @@ function N51va:Window(opts)
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
+				ZIndex = 2,
 				Parent = containerParent,
 			}, {
 				create("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
@@ -3969,6 +4208,9 @@ function N51va:Window(opts)
 				_innerLayout = innerLayout,
 				_controls = {},
 				_titleText = (secOpts.Title or ""):lower(),
+				_id = secOpts.Id or secOpts.Name or secOpts.Key,
+				_gridSpec = secOpts.Grid,
+				_declOrder = #self._sections + 1,
 				_wScale = wScale,
 				_wOff = wOff,
 				_fixedH = fixedH,
@@ -3988,6 +4230,14 @@ function N51va:Window(opts)
 				self._ownNoSlide = enabled == true
 				applyNoSlideToSection(self, self._ownNoSlide or routeObj._noSlide or tab._noSlide)
 				syncRowAlignment()
+			end
+			function secObj:SetGrid(spec, animate)
+				self._gridSpec = spec
+				animateNextGrid = animate ~= false
+				syncRowAlignment()
+			end
+			function secObj:SetMainIcon(iconOpts)
+				setMainIconFn(iconOpts)
 			end
 
 			table.insert(self._sections, secObj)
@@ -4074,30 +4324,34 @@ function N51va:Window(opts)
 	local function buildTab(tabOpts, tabSectionObj)
 		tabOpts = tabOpts or {}
 		local btn = create("TextButton", {
-			Size = UDim2.new(1, 0, 0, 38),
-			BackgroundColor3 = theme.ContentBg,
+			Size = UDim2.new(1, 0, 0, 36),
+			BackgroundColor3 = theme.ControlBg,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			AutoButtonColor = false,
 			Text = "",
 			Parent = sideScroll,
-		}, { create("UICorner", { CornerRadius = UDim.new(0, 5) }) })
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			create("UIStroke", { Color = theme.BorderHover, Transparency = 1, Thickness = 1 }),
+		})
+		local btnStroke = btn:FindFirstChildOfClass("UIStroke")
 
 		local indicator = create("Frame", {
 			Size = UDim2.new(0, 3, 0, 0),
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 0, 0.5, 0),
+			Position = UDim2.new(0, 2, 0.5, 0),
 			BackgroundColor3 = theme.Accent,
 			BorderSizePixel = 0,
 			Parent = btn,
-		}, { create("UICorner", { CornerRadius = UDim.new(0, 2) }) })
+		}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
 		win:_bindTheme(indicator, "BackgroundColor3", "Accent")
 
 		local icon = buildIcon(btn, tabOpts.Icon or "circle-dot", theme.TextMuted, 16)
 		icon.Position = UDim2.new(0, 12, 0.5, -8)
 
 		local tabLbl = create("TextLabel", {
-			Size = UDim2.new(1, -42, 1, 0),
+			Size = UDim2.new(1, -46, 1, 0),
 			Position = UDim2.fromOffset(36, 0),
 			BackgroundTransparency = 1,
 			Font = theme.Font,
@@ -4108,6 +4362,20 @@ function N51va:Window(opts)
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Parent = btn,
 		})
+
+		local badgeLbl = create("TextLabel", {
+			Size = UDim2.fromOffset(26, 18),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -8, 0.5, 0),
+			BackgroundColor3 = tabOpts.BadgeColor or Color3.fromRGB(34, 139, 76),
+			BorderSizePixel = 0,
+			Font = theme.FontBold,
+			Text = tabOpts.Badge and tostring(tabOpts.Badge) or "",
+			TextSize = 10,
+			TextColor3 = Color3.new(1, 1, 1),
+			Visible = tabOpts.Badge ~= nil and tabOpts.Badge ~= "",
+			Parent = btn,
+		}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
 
 		local page = create("Frame", {
 			Size = UDim2.fromScale(1, 1),
@@ -4207,11 +4475,23 @@ function N51va:Window(opts)
 			Title = tabOpts.Title or "Tab",
 			_noSlide = initialNoSlide == true,
 			_alignRows = initialAlignRows ~= false,
+			_grid = tabOpts.Grid,
 			_routes = {},
 			_activeRoute = nil,
 			_allSections = {},
 			_implicitRoute = nil,
 		}
+		function tabObj:SetBadge(text, col)
+			if text == nil or text == "" then
+				badgeLbl.Visible = false
+			else
+				local s = tostring(text)
+				badgeLbl.Text = s
+				badgeLbl.Size = UDim2.fromOffset(math.max(22, #s * 7 + 12), 18)
+				if col then badgeLbl.BackgroundColor3 = col end
+				badgeLbl.Visible = true
+			end
+		end
 		local slideTween = nil
 
 		function tabObj:SetNoSlide(enabled)
@@ -4235,21 +4515,26 @@ function N51va:Window(opts)
 		end
 
 		local function setTabVisual(active, animate)
-			local bgT = active and 0 or 1
-			local indH = active and 38 or 0
+			local bgT = active and 0.12 or 1
+			local stT = active and 0.45 or 1
+			local indH = active and 18 or 0
 			local txtCol = active and win.Theme.TextPrimary or win.Theme.TextMuted
 			if animate then
 				tween(btn, TWEEN_FAST, { BackgroundTransparency = bgT })
+				tween(btnStroke, TWEEN_FAST, { Transparency = stT })
 				tween(indicator, TWEEN_SMOOTH, { Size = UDim2.new(0, 3, 0, indH) })
 				tween(tabLbl, TWEEN_FAST, { TextColor3 = txtCol })
 			else
 				btn.BackgroundTransparency = bgT
+				btnStroke.Transparency = stT
 				indicator.Size = UDim2.new(0, 3, 0, indH)
 				tabLbl.TextColor3 = txtCol
 			end
-			btn.BackgroundColor3 = win.Theme.ContentBg
-			tabLbl.TextSize = active and 13 or 12
-			setIconColor(icon, txtCol)
+			btn.BackgroundColor3 = win.Theme.ControlBg
+			btnStroke.Color = win.Theme.BorderHover
+			tabLbl.Font = active and win.Theme.FontBold or win.Theme.Font
+			tabLbl.TextSize = 13
+			setIconColor(icon, active and win.Theme.TextPrimary or win.Theme.TextMuted)
 		end
 
 		local function moveUnderlineTo(rBtn, animate)
