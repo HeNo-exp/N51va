@@ -268,19 +268,28 @@ local function buildIcon(parent, iconName, color, sizePx, transparency)
 end
 
 local function attachMainIcon(hostFrame, win, initialOpts)
-	local layer = create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		ClipsDescendants = true,
-		ZIndex = 0,
-		Parent = hostFrame,
-	}, { create("UICorner", { CornerRadius = UDim.new(0, 10) }) })
-
+	local layer
 	local currentIconInst
 	local currentSpec
+	local function ensureLayer()
+		if layer then return layer end
+		layer = create("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			ZIndex = 0,
+			Parent = hostFrame,
+		}, { create("UICorner", { CornerRadius = UDim.new(0, 10) }) })
+		return layer
+	end
 	local function apply(spec)
 		if currentIconInst then currentIconInst:Destroy(); currentIconInst = nil end
-		if not spec then currentSpec = nil; return end
+		if not spec then
+			currentSpec = nil
+			if layer then layer:Destroy(); layer = nil end
+			return
+		end
+		local hostLayer = ensureLayer()
 		local cfg = type(spec) == "table" and spec or { Icon = spec }
 		currentSpec = cfg
 		local sz = cfg.Size or 68
@@ -290,7 +299,7 @@ local function attachMainIcon(hostFrame, win, initialOpts)
 		end
 		if transp == nil then transp = 0.84 end
 		local col = cfg.Color or win.Theme.TextMuted
-		local ic = buildIcon(layer, cfg.Icon or "activity", col, sz, transp)
+		local ic = buildIcon(hostLayer, cfg.Icon or "activity", col, sz, transp)
 		local posMode = cfg.Position or "Right"
 		local off = cfg.Offset or Vector2.new(-14, 0)
 		if typeof(posMode) == "UDim2" then
@@ -571,10 +580,25 @@ function ContainerMixin:Card(opts)
 		BackgroundColor3 = win.Theme.SubCardBg,
 		BackgroundTransparency = useBorder and 0 or 1,
 		BorderSizePixel = 0,
+		ClipsDescendants = true,
 		Parent = self._container,
 	}, {
 		create("UICorner", { CornerRadius = UDim.new(0, 6) }),
 		create("UIStroke", { Color = win.Theme.Border, Thickness = 1, Transparency = useBorder and 0 or 1 }),
+	})
+	win:_bindTheme(cardFrame, "BackgroundColor3", "SubCardBg")
+	if useBorder then
+		win:_bindTheme(cardFrame:FindFirstChildOfClass("UIStroke"), "Color", "Border")
+	end
+
+	-- Keep UIListLayout on an inner container so MainIcon's background layer never perturbs Card flow
+	local cardInner = create("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = cardFrame,
+	}, {
 		create("UIPadding", {
 			PaddingTop = UDim.new(0, useBorder and 8 or 2),
 			PaddingBottom = UDim.new(0, useBorder and 8 or 2),
@@ -583,10 +607,6 @@ function ContainerMixin:Card(opts)
 		}),
 		create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }),
 	})
-	win:_bindTheme(cardFrame, "BackgroundColor3", "SubCardBg")
-	if useBorder then
-		win:_bindTheme(cardFrame:FindFirstChildOfClass("UIStroke"), "Color", "Border")
-	end
 
 	if opts.Title then
 		local t = create("TextLabel", {
@@ -597,7 +617,7 @@ function ContainerMixin:Card(opts)
 			TextSize = 13,
 			TextColor3 = opts.TextColor or win.Theme.TextPrimary,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = cardFrame,
+			Parent = cardInner,
 		})
 		if not opts.TextColor then win:_bindTheme(t, "TextColor3", "TextPrimary") end
 	end
@@ -612,7 +632,7 @@ function ContainerMixin:Card(opts)
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextWrapped = true,
 			AutomaticSize = Enum.AutomaticSize.Y,
-			Parent = cardFrame,
+			Parent = cardInner,
 		})
 		win:_bindTheme(d, "TextColor3", "TextMuted")
 	end
@@ -622,7 +642,7 @@ function ContainerMixin:Card(opts)
 
 	local cardApi = setmetatable({
 		_window = win,
-		_container = cardFrame,
+		_container = cardInner,
 		_controls = {},
 		Frame = cardFrame,
 	}, ContainerMixin)
