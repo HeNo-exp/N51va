@@ -36,13 +36,13 @@ end
 local Lucide = loadLucide()
 
 N51va.DefaultTheme = {
-	WindowBg = Color3.fromRGB(20, 20, 22),      -- #141416
-	ContentBg = Color3.fromRGB(16, 16, 18),     -- #101012
-	CardBg = Color3.fromRGB(22, 22, 24),        -- #161618
-	SubCardBg = Color3.fromRGB(27, 27, 30),     -- #1B1B1E
-	ControlBg = Color3.fromRGB(26, 26, 29),     -- #1A1A1D (elevated over card)
-	ControlHover = Color3.fromRGB(35, 35, 40),  -- #232328
-	PopupBg = Color3.fromRGB(22, 22, 25),       -- #161619
+	WindowBg = Color3.fromRGB(17, 17, 20),      -- #111114
+	ContentBg = Color3.fromRGB(12, 12, 14),     -- #0C0C0E
+	CardBg = Color3.fromRGB(22, 22, 26),        -- #16161A
+	SubCardBg = Color3.fromRGB(26, 26, 31),     -- #1A1A1F
+	ControlBg = Color3.fromRGB(30, 30, 36),     -- #1E1E24
+	ControlHover = Color3.fromRGB(40, 40, 48),  -- #282830
+	PopupBg = Color3.fromRGB(20, 20, 24),       -- #141418
 	Border = Color3.fromRGB(44, 44, 52),        -- #2C2C34
 	BorderHover = Color3.fromRGB(74, 74, 86),   -- #4A4A56
 	Divider = Color3.fromRGB(36, 36, 42),       -- #24242A
@@ -460,17 +460,17 @@ function ContainerMixin:Card(opts)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = win.Theme.SubCardBg,
-		BackgroundTransparency = useBorder and 0 or 0.45,
+		BackgroundTransparency = useBorder and 0 or 1,
 		BorderSizePixel = 0,
 		Parent = self._container,
 	}, {
 		create("UICorner", { CornerRadius = UDim.new(0, 6) }),
 		create("UIStroke", { Color = win.Theme.Border, Thickness = 1, Transparency = useBorder and 0 or 1 }),
 		create("UIPadding", {
-			PaddingTop = UDim.new(0, 8),
-			PaddingBottom = UDim.new(0, 8),
-			PaddingLeft = UDim.new(0, useBorder and 12 or 10),
-			PaddingRight = UDim.new(0, useBorder and 12 or 10),
+			PaddingTop = UDim.new(0, useBorder and 8 or 2),
+			PaddingBottom = UDim.new(0, useBorder and 8 or 2),
+			PaddingLeft = UDim.new(0, useBorder and 12 or 0),
+			PaddingRight = UDim.new(0, useBorder and 12 or 0),
 		}),
 		create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }),
 	})
@@ -518,37 +518,59 @@ function ContainerMixin:Card(opts)
 	}, ContainerMixin)
 end
 
-function ContainerMixin:Button(opts)
-	opts = opts or {}
-	local win = self._window
-	local title = opts.Title or opts.Text or "Button"
+local function buildStyledButton(parent, win, bOpts, sizeUdim, posUdim)
+	local title = bOpts.Title or bOpts.Text or "Button"
+	local style = bOpts.Style
+	local isPrimary = (style == "Primary")
+	local isDanger = (style == "Danger" or style == "Destructive")
+	local baseBg = isPrimary and win.Theme.Accent or win.Theme.ControlBg
+	local baseStroke = isPrimary and win.Theme.Accent or (isDanger and win.Theme.Danger or win.Theme.Border)
+	local baseText = bOpts.TextColor or (isPrimary and contrastOn(win.Theme.Accent) or (isDanger and win.Theme.Danger or win.Theme.TextPrimary))
+
 	local btn = create("TextButton", {
-		Size = UDim2.new(1, 0, 0, 32),
-		BackgroundColor3 = win.Theme.ControlBg,
+		Size = sizeUdim,
+		Position = posUdim or UDim2.fromOffset(0, 0),
+		BackgroundColor3 = baseBg,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
-		Font = win.Theme.Font,
+		Font = isPrimary and win.Theme.FontBold or win.Theme.Font,
 		Text = title,
 		TextSize = 12,
-		TextColor3 = opts.TextColor or win.Theme.TextPrimary,
-		Parent = self._container,
+		TextColor3 = baseText,
+		Parent = parent,
 	}, {
 		create("UICorner", { CornerRadius = UDim.new(0, 5) }),
-		create("UIStroke", { Color = win.Theme.Border, Thickness = 1 }),
+		create("UIStroke", { Color = baseStroke, Transparency = isDanger and 0.45 or 0, Thickness = 1 }),
 	})
 	local stroke = btn:FindFirstChildOfClass("UIStroke")
 	local scale = create("UIScale", { Scale = 1, Parent = btn })
-	win:_bindTheme(btn, "BackgroundColor3", "ControlBg")
-	win:_bindTheme(stroke, "Color", "Border")
-	if not opts.TextColor then win:_bindTheme(btn, "TextColor3", "TextPrimary") end
+	if isPrimary then
+		win:_onThemeUpdate(function()
+			btn.BackgroundColor3 = win.Theme.Accent
+			btn.TextColor3 = contrastOn(win.Theme.Accent)
+			stroke.Color = win.Theme.Accent
+		end)
+	else
+		win:_bindTheme(btn, "BackgroundColor3", "ControlBg")
+		if not isDanger then win:_bindTheme(stroke, "Color", "Border") end
+		if not bOpts.TextColor and not isDanger then win:_bindTheme(btn, "TextColor3", "TextPrimary") end
+	end
 
 	btn.MouseEnter:Connect(function()
-		tween(btn, TWEEN_FAST, { BackgroundColor3 = win.Theme.ControlHover })
-		tween(stroke, TWEEN_FAST, { Color = win.Theme.BorderHover })
+		if isPrimary then
+			tween(btn, TWEEN_FAST, { BackgroundTransparency = 0.14 })
+		else
+			tween(btn, TWEEN_FAST, { BackgroundColor3 = win.Theme.ControlHover })
+			tween(stroke, TWEEN_FAST, { Color = isDanger and win.Theme.Danger or win.Theme.BorderHover, Transparency = 0 })
+		end
 	end)
 	btn.MouseLeave:Connect(function()
-		tween(btn, TWEEN_FAST, { BackgroundColor3 = win.Theme.ControlBg })
-		tween(stroke, TWEEN_FAST, { Color = win.Theme.Border })
+		if isPrimary then
+			tween(btn, TWEEN_FAST, { BackgroundTransparency = 0 })
+		else
+			tween(btn, TWEEN_FAST, { BackgroundColor3 = win.Theme.ControlBg })
+			tween(stroke, TWEEN_FAST, { Color = isDanger and win.Theme.Danger or win.Theme.Border, Transparency = isDanger and 0.45 or 0 })
+		end
 		tween(scale, TWEEN_FAST, { Scale = 1 })
 	end)
 	btn.MouseButton1Down:Connect(function()
@@ -558,13 +580,47 @@ function ContainerMixin:Button(opts)
 		tween(scale, TWEEN_SPRING, { Scale = 1 })
 	end)
 	btn.MouseButton1Click:Connect(function()
-		if opts.Callback then task.spawn(opts.Callback) end
+		if bOpts.Callback then task.spawn(bOpts.Callback) end
 	end)
+	return btn
+end
 
+function ContainerMixin:Button(opts)
+	opts = opts or {}
+	local title = opts.Title or opts.Text or "Button"
+	local btn = buildStyledButton(self._container, self._window, opts, UDim2.new(1, 0, 0, 32))
 	self:_registerControl(btn, title)
 	local api = { Instance = btn }
 	function api:SetText(t) btn.Text = t end
 	return api
+end
+
+function ContainerMixin:ButtonRow(buttons)
+	buttons = buttons or {}
+	local n = math.max(1, #buttons)
+	local row = create("Frame", {
+		Size = UDim2.new(1, 0, 0, 32),
+		BackgroundTransparency = 1,
+		Parent = self._container,
+	})
+	local gap = 6
+	local searchTerms = {}
+	for i, bOpts in ipairs(buttons) do
+		local wOff = -math.floor(gap * (n - 1) / n)
+		local xOff = math.floor((i - 1) * gap / n) + (i - 1) * 2
+		-- Even split across horizontal slots with clean 6px gaps
+		local scaleW = 1 / n
+		local btn = buildStyledButton(
+			row,
+			self._window,
+			bOpts,
+			UDim2.new(scaleW, -math.floor(gap * (n - 1) / n), 1, 0),
+			UDim2.new((i - 1) * scaleW, (i > 1) and math.floor(gap / n) or 0, 0, 0)
+		)
+		table.insert(searchTerms, bOpts.Title or bOpts.Text or "")
+	end
+	self:_registerControl(row, table.concat(searchTerms, " "))
+	return row
 end
 
 function ContainerMixin:Toggle(opts)
@@ -1889,7 +1945,7 @@ function ContainerMixin:BarChart(opts)
 
 	local plot = create("Frame", {
 		Size = UDim2.new(1, 0, 0, height),
-		BackgroundColor3 = win.Theme.ControlBg,
+		BackgroundColor3 = win.Theme.ContentBg,
 		BorderSizePixel = 0,
 		Parent = wrapper,
 	}, {
@@ -1897,7 +1953,7 @@ function ContainerMixin:BarChart(opts)
 		create("UIStroke", { Color = win.Theme.Border, Thickness = 1 }),
 		create("UIPadding", { PaddingTop = UDim.new(0, 18), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }),
 	})
-	win:_bindTheme(plot, "BackgroundColor3", "ControlBg")
+	win:_bindTheme(plot, "BackgroundColor3", "ContentBg")
 	win:_bindTheme(plot:FindFirstChildOfClass("UIStroke"), "Color", "Border")
 
 	local barsHolder = create("Frame", { Size = UDim2.new(1, 0, 1, -20), BackgroundTransparency = 1, Parent = plot })
@@ -1907,6 +1963,18 @@ function ContainerMixin:BarChart(opts)
 		for _, c in ipairs(barsHolder:GetChildren()) do c:Destroy() end
 		for _, c in ipairs(labelsHolder:GetChildren()) do c:Destroy() end
 
+		for g = 0, 2 do
+			local gl = create("Frame", {
+				Size = UDim2.new(1, 0, 0, 1),
+				Position = UDim2.new(0, 0, g * 0.42 + 0.16, 0),
+				BackgroundColor3 = win.Theme.Divider,
+				BackgroundTransparency = 0.45,
+				BorderSizePixel = 0,
+				Parent = barsHolder,
+			})
+			win:_bindTheme(gl, "BackgroundColor3", "Divider")
+		end
+
 		local items, maxV, total = normalizeChartData(data, opts.Labels, Color3.fromRGB(0, 122, 255))
 		local n = math.max(1, #items)
 		for i, item in ipairs(items) do
@@ -1915,18 +1983,22 @@ function ContainerMixin:BarChart(opts)
 				Size = UDim2.new(colW, 0, 1, 0),
 				Position = UDim2.new((i - 1) * colW, 0, 0, 0),
 				BackgroundTransparency = 1,
+				ZIndex = 2,
 				Parent = barsHolder,
 			})
 			local barPct = item.Value > 0 and math.clamp(item.Value / maxV, 0.06, 0.84) or 0.03
 			local bar = create("Frame", {
-				Size = UDim2.new(0.55, 0, 0, 0),
+				Size = UDim2.new(0.38, 0, 0, 0),
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, 0),
 				BackgroundColor3 = item.Color,
 				BorderSizePixel = 0,
 				Parent = colFrame,
-			}, { create("UICorner", { CornerRadius = UDim.new(0, 4) }) })
-			tween(bar, TWEEN_SMOOTH, { Size = UDim2.new(0.55, 0, barPct, 0) })
+			}, {
+				create("UICorner", { CornerRadius = UDim.new(0, 4) }),
+				create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 0.25) }),
+			})
+			tween(bar, TWEEN_SMOOTH, { Size = UDim2.new(0.38, 0, barPct, 0) })
 
 			local valTag = create("TextLabel", {
 				Size = UDim2.new(1, 0, 0, 13),
@@ -1989,7 +2061,7 @@ function ContainerMixin:DonutChart(opts)
 	local body = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = win.Theme.ControlBg,
+		BackgroundColor3 = win.Theme.ContentBg,
 		BorderSizePixel = 0,
 		Parent = wrapper,
 	}, {
@@ -1997,7 +2069,7 @@ function ContainerMixin:DonutChart(opts)
 		create("UIStroke", { Color = win.Theme.Border, Thickness = 1 }),
 		create("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
 	})
-	win:_bindTheme(body, "BackgroundColor3", "ControlBg")
+	win:_bindTheme(body, "BackgroundColor3", "ContentBg")
 	win:_bindTheme(body:FindFirstChildOfClass("UIStroke"), "Color", "Border")
 
 	local ringHost = create("Frame", {
@@ -2013,12 +2085,12 @@ function ContainerMixin:DonutChart(opts)
 		Size = UDim2.fromOffset(holeSize, holeSize),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		BackgroundColor3 = win.Theme.ControlBg,
+		BackgroundColor3 = win.Theme.ContentBg,
 		BorderSizePixel = 0,
 		ZIndex = 3,
 		Parent = ringHost,
 	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-	win:_bindTheme(centerHole, "BackgroundColor3", "ControlBg")
+	win:_bindTheme(centerHole, "BackgroundColor3", "ContentBg")
 
 	local centerText = create("TextLabel", {
 		Size = UDim2.fromScale(0.9, 0.9),
@@ -2051,7 +2123,7 @@ function ContainerMixin:DonutChart(opts)
 
 	local function syncDonutLayout()
 		local availW = body.AbsoluteSize.X - 24
-		local sideBySide = availW >= (diameter + 130)
+		local sideBySide = availW >= (diameter + 96)
 		if sideBySide then
 			ringHost.AnchorPoint = Vector2.new(0, 0)
 			ringHost.Position = UDim2.fromOffset(0, 0)
@@ -2306,7 +2378,7 @@ function ContainerMixin:LineChart(opts)
 
 	local plot = create("Frame", {
 		Size = UDim2.new(1, 0, 0, height),
-		BackgroundColor3 = win.Theme.ControlBg,
+		BackgroundColor3 = win.Theme.ContentBg,
 		BorderSizePixel = 0,
 		Parent = wrapper,
 	}, {
@@ -2314,7 +2386,7 @@ function ContainerMixin:LineChart(opts)
 		create("UIStroke", { Color = win.Theme.Border, Thickness = 1 }),
 		create("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
 	})
-	win:_bindTheme(plot, "BackgroundColor3", "ControlBg")
+	win:_bindTheme(plot, "BackgroundColor3", "ContentBg")
 	win:_bindTheme(plot:FindFirstChildOfClass("UIStroke"), "Color", "Border")
 
 	local canvas = create("Frame", { Size = UDim2.new(1, 0, 1, -20), BackgroundTransparency = 1, Parent = plot })
@@ -2362,12 +2434,24 @@ function ContainerMixin:LineChart(opts)
 		for i = 1, #pts - 1 do
 			local a, b = pts[i], pts[i + 1]
 			local dx, dy = b.x - a.x, b.y - a.y
+			local segColor = a.item.Color or lineColor
+			local topY = math.min(a.y, b.y)
+			create("Frame", {
+				Size = UDim2.fromOffset(math.max(1, math.ceil(dx)), math.max(2, h - topY)),
+				Position = UDim2.fromOffset(a.x, topY),
+				BackgroundColor3 = segColor,
+				BorderSizePixel = 0,
+				ZIndex = 1,
+				Parent = canvas,
+			}, {
+				create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.84, 1) }),
+			})
 			create("Frame", {
 				Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), 2),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromOffset((a.x + b.x) * 0.5, (a.y + b.y) * 0.5),
 				Rotation = math.deg(math.atan2(dy, dx)),
-				BackgroundColor3 = a.item.Color or lineColor,
+				BackgroundColor3 = segColor,
 				BorderSizePixel = 0,
 				ZIndex = 2,
 				Parent = canvas,
@@ -2385,7 +2469,7 @@ function ContainerMixin:LineChart(opts)
 				Parent = canvas,
 			}, {
 				create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				create("UIStroke", { Color = win.Theme.ControlBg, Thickness = 2 }),
+				create("UIStroke", { Color = win.Theme.ContentBg, Thickness = 2 }),
 			})
 
 			local hit = create("Frame", {
