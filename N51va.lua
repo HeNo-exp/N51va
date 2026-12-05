@@ -43,16 +43,16 @@ N51va.DefaultTheme = {
 	ControlBg = Color3.fromRGB(26, 26, 29),     -- #1A1A1D (elevated over card)
 	ControlHover = Color3.fromRGB(35, 35, 40),  -- #232328
 	PopupBg = Color3.fromRGB(22, 22, 25),       -- #161619
-	Border = Color3.fromRGB(38, 38, 42),        -- #26262A
-	BorderHover = Color3.fromRGB(58, 58, 66),   -- #3A3A42
-	Divider = Color3.fromRGB(32, 32, 36),       -- #202024
-	TrackOff = Color3.fromRGB(42, 42, 46),      -- #2A2A2E
+	Border = Color3.fromRGB(44, 44, 52),        -- #2C2C34
+	BorderHover = Color3.fromRGB(74, 74, 86),   -- #4A4A56
+	Divider = Color3.fromRGB(36, 36, 42),       -- #24242A
+	TrackOff = Color3.fromRGB(46, 46, 52),      -- #2E2E34
 	TrackOn = Color3.fromRGB(228, 228, 231),    -- #E4E4E7
 	Accent = Color3.fromRGB(255, 255, 255),     -- #FFFFFF
 	Thumb = Color3.fromRGB(255, 255, 255),      -- #FFFFFF
 	TextPrimary = Color3.fromRGB(244, 244, 245),
-	TextSecondary = Color3.fromRGB(172, 172, 180),
-	TextMuted = Color3.fromRGB(120, 120, 128),
+	TextSecondary = Color3.fromRGB(198, 198, 206),
+	TextMuted = Color3.fromRGB(154, 154, 166),
 	Danger = Color3.fromRGB(235, 87, 87),
 	CornerRadius = 7,
 	Font = Enum.Font.GothamMedium,
@@ -70,6 +70,11 @@ local TWEEN_SPRING = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirec
 local TWEEN_CLOSE = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
 --// Helpers
+
+local function contrastOn(bg)
+	local lum = 0.299 * bg.R + 0.587 * bg.G + 0.114 * bg.B
+	return lum > 0.58 and Color3.fromRGB(16, 16, 18) or Color3.fromRGB(255, 255, 255)
+end
 
 local function mergeTable(base, override)
 	local out = {}
@@ -441,25 +446,38 @@ end
 function ContainerMixin:Card(opts)
 	opts = opts or {}
 	local win = self._window
+	local useBorder = opts.Border == true
+	local divider = create("Frame", {
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = win.Theme.Divider,
+		BorderSizePixel = 0,
+		Visible = not useBorder and #self._controls > 0,
+		Parent = self._container,
+	})
+	win:_bindTheme(divider, "BackgroundColor3", "Divider")
+
 	local cardFrame = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = win.Theme.SubCardBg,
+		BackgroundTransparency = useBorder and 0 or 0.45,
 		BorderSizePixel = 0,
 		Parent = self._container,
 	}, {
 		create("UICorner", { CornerRadius = UDim.new(0, 6) }),
-		create("UIStroke", { Color = win.Theme.Border, Thickness = 1 }),
+		create("UIStroke", { Color = win.Theme.Border, Thickness = 1, Transparency = useBorder and 0 or 1 }),
 		create("UIPadding", {
-			PaddingTop = UDim.new(0, 10),
-			PaddingBottom = UDim.new(0, 10),
-			PaddingLeft = UDim.new(0, 12),
-			PaddingRight = UDim.new(0, 12),
+			PaddingTop = UDim.new(0, 8),
+			PaddingBottom = UDim.new(0, 8),
+			PaddingLeft = UDim.new(0, useBorder and 12 or 10),
+			PaddingRight = UDim.new(0, useBorder and 12 or 10),
 		}),
 		create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }),
 	})
 	win:_bindTheme(cardFrame, "BackgroundColor3", "SubCardBg")
-	win:_bindTheme(cardFrame:FindFirstChildOfClass("UIStroke"), "Color", "Border")
+	if useBorder then
+		win:_bindTheme(cardFrame:FindFirstChildOfClass("UIStroke"), "Color", "Border")
+	end
 
 	if opts.Title then
 		local t = create("TextLabel", {
@@ -690,17 +708,24 @@ function ContainerMixin:Slider(opts)
 	})
 	if not opts.TextColor then win:_bindTheme(label, "TextColor3", "TextSecondary") end
 
-	local valLabel = create("TextLabel", {
-		Size = UDim2.fromOffset(60, 16),
-		Position = UDim2.new(1, -60, 0, 0),
-		BackgroundTransparency = 1,
+	local valLabel = create("TextBox", {
+		Size = UDim2.fromOffset(72, 18),
+		Position = UDim2.new(1, -72, 0, -1),
+		BackgroundColor3 = win.Theme.ControlBg,
+		BackgroundTransparency = 0.65,
+		BorderSizePixel = 0,
+		ClearTextOnFocus = false,
 		Font = win.Theme.MonoFont,
 		Text = formatNumber(val, decimals) .. suffix,
-		TextSize = 12,
+		TextSize = 11,
 		TextColor3 = win.Theme.TextPrimary,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = row,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0, 4) }),
+		create("UIPadding", { PaddingRight = UDim.new(0, 5), PaddingLeft = UDim.new(0, 4) }),
 	})
+	win:_bindTheme(valLabel, "BackgroundColor3", "ControlBg")
 	win:_bindTheme(valLabel, "TextColor3", "TextPrimary")
 
 	local hitArea = create("TextButton", {
@@ -790,6 +815,20 @@ function ContainerMixin:Slider(opts)
 			tween(thumb, TWEEN_FAST, { Size = UDim2.fromOffset(10, 10) })
 		end
 	end))
+
+	valLabel.Focused:Connect(function()
+		valLabel.Text = formatNumber(val, decimals)
+		tween(valLabel, TWEEN_FAST, { BackgroundTransparency = 0 })
+	end)
+	valLabel.FocusLost:Connect(function()
+		tween(valLabel, TWEEN_FAST, { BackgroundTransparency = 0.65 })
+		local parsed = tonumber((valLabel.Text:gsub("[^%d%.%-]", "")))
+		if parsed then
+			applyValue(parsed, true, true)
+		else
+			valLabel.Text = formatNumber(val, decimals) .. suffix
+		end
+	end)
 
 	self:_registerControl(row, title)
 	if opts.Flag then win.Flags[opts.Flag] = val end
@@ -938,8 +977,9 @@ function ContainerMixin:Dropdown(opts)
 	})
 	if not opts.TextColor then win:_bindTheme(label, "TextColor3", "TextMuted") end
 
+	local hasAction = opts.ActionIcon ~= nil and opts.ActionCallback ~= nil
 	local trigger = create("TextButton", {
-		Size = UDim2.new(1, 0, 0, 32),
+		Size = UDim2.new(1, hasAction and -36 or 0, 0, 32),
 		Position = UDim2.fromOffset(0, 19),
 		BackgroundColor3 = win.Theme.ControlBg,
 		BorderSizePixel = 0,
@@ -954,6 +994,39 @@ function ContainerMixin:Dropdown(opts)
 	win:_bindTheme(trigger, "BackgroundColor3", "ControlBg")
 	win:_bindTheme(trigStroke, "Color", "Border")
 
+	if hasAction then
+		local actBtn = create("TextButton", {
+			Size = UDim2.fromOffset(32, 32),
+			Position = UDim2.new(1, -32, 0, 19),
+			BackgroundColor3 = win.Theme.ControlBg,
+			BorderSizePixel = 0,
+			AutoButtonColor = false,
+			Text = "",
+			Parent = row,
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(0, 5) }),
+			create("UIStroke", { Color = win.Theme.Border, Thickness = 1 }),
+		})
+		local actStroke = actBtn:FindFirstChildOfClass("UIStroke")
+		win:_bindTheme(actBtn, "BackgroundColor3", "ControlBg")
+		win:_bindTheme(actStroke, "Color", "Border")
+		local actIcon = buildIcon(actBtn, opts.ActionIcon, win.Theme.TextSecondary, 14)
+		actIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		actIcon.Position = UDim2.fromScale(0.5, 0.5)
+		if actIcon:IsA("ImageLabel") then win:_bindTheme(actIcon, "ImageColor3", "TextSecondary") end
+		actBtn.MouseEnter:Connect(function()
+			tween(actBtn, TWEEN_FAST, { BackgroundColor3 = win.Theme.ControlHover })
+			tween(actStroke, TWEEN_FAST, { Color = win.Theme.BorderHover })
+		end)
+		actBtn.MouseLeave:Connect(function()
+			tween(actBtn, TWEEN_FAST, { BackgroundColor3 = win.Theme.ControlBg })
+			tween(actStroke, TWEEN_FAST, { Color = win.Theme.Border })
+		end)
+		actBtn.MouseButton1Click:Connect(function()
+			task.spawn(opts.ActionCallback)
+		end)
+	end
+
 	local hasLeadIcon = opts.Icon ~= nil
 	local textLeft = 10
 	if hasLeadIcon then
@@ -963,19 +1036,27 @@ function ContainerMixin:Dropdown(opts)
 		textLeft = 30
 	end
 
+	local function summaryOrPlaceholder()
+		if (multi and #sel:GetValue() == 0) or (not multi and sel:GetValue() == nil) then
+			return opts.Placeholder or sel:Summary(), true
+		end
+		return sel:Summary(), false
+	end
+
+	local initTxt, isEmpty = summaryOrPlaceholder()
 	local valText = create("TextLabel", {
 		Size = UDim2.new(1, -(textLeft + 30), 1, 0),
 		Position = UDim2.fromOffset(textLeft, 0),
 		BackgroundTransparency = 1,
 		Font = win.Theme.Font,
-		Text = sel:Summary(),
+		Text = initTxt,
 		TextSize = 12,
-		TextColor3 = win.Theme.TextPrimary,
+		TextColor3 = isEmpty and win.Theme.TextMuted or win.Theme.TextPrimary,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = trigger,
 	})
-	win:_bindTheme(valText, "TextColor3", "TextPrimary")
+	win:_bindTheme(valText, "TextColor3", isEmpty and "TextMuted" or "TextPrimary")
 
 	local chevron = buildIcon(trigger, "chevron-down", win.Theme.TextMuted, 14)
 	chevron.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -994,7 +1075,9 @@ function ContainerMixin:Dropdown(opts)
 	end)
 
 	local function refreshLabel()
-		valText.Text = sel:Summary()
+		local txt, empty = summaryOrPlaceholder()
+		valText.Text = txt
+		valText.TextColor3 = empty and win.Theme.TextMuted or win.Theme.TextPrimary
 		if opts.Flag then win.Flags[opts.Flag] = sel:GetValue() end
 	end
 
@@ -1225,16 +1308,20 @@ function ContainerMixin:Picker(opts)
 	})
 
 	local buttons = {}
+	local function chipStyle(active)
+		if active then
+			return win.Theme.Accent, contrastOn(win.Theme.Accent), win.Theme.Accent, 0
+		end
+		return win.Theme.ControlBg, win.Theme.TextSecondary, win.Theme.BorderHover, 0.25
+	end
+
 	local function refreshChips(animate)
 		if multi then
 			countLbl.Text = maxSel and string.format("%d/%d", sel:Count(), maxSel) or tostring(sel:Count())
 		end
 		for opt, info in pairs(buttons) do
 			local active = sel:IsSelected(opt)
-			local bg = active and win.Theme.TrackOff or win.Theme.ControlBg
-			local tc = active and win.Theme.Accent or win.Theme.TextMuted
-			local sc = active and win.Theme.Accent or win.Theme.Border
-			local st = active and 0.55 or 0
+			local bg, tc, sc, st = chipStyle(active)
 			if animate then
 				tween(info.Btn, TWEEN_FAST, { BackgroundColor3 = bg, TextColor3 = tc })
 				tween(info.Stroke, TWEEN_FAST, { Color = sc, Transparency = st })
@@ -1255,21 +1342,22 @@ function ContainerMixin:Picker(opts)
 		buttons = {}
 		for _, opt in ipairs(sel.Options) do
 			local active = sel:IsSelected(opt)
+			local bg, tc, sc, st = chipStyle(active)
 			local labelStr = tostring(opt)
-			local textW = TextService:GetTextSize(labelStr, 11, win.Theme.Font, Vector2.new(1000, 26)).X
+			local textW = TextService:GetTextSize(labelStr, 11, win.Theme.FontBold, Vector2.new(1000, 26)).X
 			local chip = create("TextButton", {
 				Size = UDim2.fromOffset(math.ceil(textW) + 24, 26),
-				BackgroundColor3 = active and win.Theme.TrackOff or win.Theme.ControlBg,
+				BackgroundColor3 = bg,
 				BorderSizePixel = 0,
 				AutoButtonColor = false,
-				Font = win.Theme.Font,
+				Font = win.Theme.FontBold,
 				Text = labelStr,
 				TextSize = 11,
-				TextColor3 = active and win.Theme.Accent or win.Theme.TextMuted,
+				TextColor3 = tc,
 				Parent = grid,
 			}, {
 				create("UICorner", { CornerRadius = UDim.new(0, 5) }),
-				create("UIStroke", { Color = active and win.Theme.Accent or win.Theme.Border, Transparency = active and 0.55 or 0, Thickness = 1 }),
+				create("UIStroke", { Color = sc, Transparency = st, Thickness = 1 }),
 			})
 			local stroke = chip:FindFirstChildOfClass("UIStroke")
 			buttons[opt] = { Btn = chip, Stroke = stroke }
@@ -1277,11 +1365,14 @@ function ContainerMixin:Picker(opts)
 			chip.MouseEnter:Connect(function()
 				if not sel:IsSelected(opt) then
 					tween(chip, TWEEN_FAST, { BackgroundColor3 = win.Theme.ControlHover, TextColor3 = win.Theme.TextPrimary })
+					tween(stroke, TWEEN_FAST, { Transparency = 0 })
 				end
 			end)
 			chip.MouseLeave:Connect(function()
 				if not sel:IsSelected(opt) then
-					tween(chip, TWEEN_FAST, { BackgroundColor3 = win.Theme.ControlBg, TextColor3 = win.Theme.TextMuted })
+					local ubg, utc, usc, ust = chipStyle(false)
+					tween(chip, TWEEN_FAST, { BackgroundColor3 = ubg, TextColor3 = utc })
+					tween(stroke, TWEEN_FAST, { Color = usc, Transparency = ust })
 				end
 			end)
 			chip.MouseButton1Click:Connect(function()
@@ -1741,7 +1832,7 @@ local function createChartHeader(parent, win, title, subtitle)
 		Parent = parent,
 	})
 	local t = create("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 16),
+		Size = UDim2.new(0.7, 0, 0, 16),
 		BackgroundTransparency = 1,
 		Font = win.Theme.FontBold,
 		Text = title or "Chart",
@@ -1751,9 +1842,22 @@ local function createChartHeader(parent, win, title, subtitle)
 		Parent = header,
 	})
 	win:_bindTheme(t, "TextColor3", "TextPrimary")
+	local badge = create("TextLabel", {
+		Size = UDim2.new(0.3, 0, 0, 18),
+		Position = UDim2.new(0.7, 0, 0, -1),
+		BackgroundTransparency = 1,
+		Font = win.Theme.FontBold,
+		Text = "",
+		TextSize = 14,
+		TextColor3 = win.Theme.Accent,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Visible = false,
+		Parent = header,
+	})
+	win:_bindTheme(badge, "TextColor3", "Accent")
 	if subtitle then
 		local s = create("TextLabel", {
-			Size = UDim2.new(1, 0, 0, 14),
+			Size = UDim2.new(0.75, 0, 0, 14),
 			Position = UDim2.fromOffset(0, 17),
 			BackgroundTransparency = 1,
 			Font = win.Theme.Font,
@@ -1765,6 +1869,7 @@ local function createChartHeader(parent, win, title, subtitle)
 		})
 		win:_bindTheme(s, "TextColor3", "TextMuted")
 	end
+	return badge
 end
 
 function ContainerMixin:BarChart(opts)
@@ -1780,7 +1885,7 @@ function ContainerMixin:BarChart(opts)
 		create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }),
 	})
 
-	createChartHeader(wrapper, win, opts.Title, opts.Subtitle)
+	local valueBadge = createChartHeader(wrapper, win, opts.Title, opts.Subtitle)
 
 	local plot = create("Frame", {
 		Size = UDim2.new(1, 0, 0, height),
@@ -1790,7 +1895,7 @@ function ContainerMixin:BarChart(opts)
 	}, {
 		create("UICorner", { CornerRadius = UDim.new(0, 5) }),
 		create("UIStroke", { Color = win.Theme.Border, Thickness = 1 }),
-		create("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }),
+		create("UIPadding", { PaddingTop = UDim.new(0, 18), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }),
 	})
 	win:_bindTheme(plot, "BackgroundColor3", "ControlBg")
 	win:_bindTheme(plot:FindFirstChildOfClass("UIStroke"), "Color", "Border")
@@ -1812,7 +1917,7 @@ function ContainerMixin:BarChart(opts)
 				BackgroundTransparency = 1,
 				Parent = barsHolder,
 			})
-			local barPct = math.clamp(item.Value / maxV, 0.04, 1)
+			local barPct = item.Value > 0 and math.clamp(item.Value / maxV, 0.06, 0.84) or 0.03
 			local bar = create("Frame", {
 				Size = UDim2.new(0.55, 0, 0, 0),
 				AnchorPoint = Vector2.new(0.5, 1),
@@ -1822,6 +1927,19 @@ function ContainerMixin:BarChart(opts)
 				Parent = colFrame,
 			}, { create("UICorner", { CornerRadius = UDim.new(0, 4) }) })
 			tween(bar, TWEEN_SMOOTH, { Size = UDim2.new(0.55, 0, barPct, 0) })
+
+			local valTag = create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 13),
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1 - barPct, -2),
+				BackgroundTransparency = 1,
+				Font = win.Theme.MonoFont,
+				Text = formatNumber(item.Value, 0),
+				TextSize = 10,
+				TextColor3 = item.Value > 0 and win.Theme.TextSecondary or win.Theme.TextMuted,
+				Parent = colFrame,
+			})
+			win:_bindTheme(valTag, "TextColor3", item.Value > 0 and "TextSecondary" or "TextMuted")
 
 			local pct = (item.Value / total) * 100
 			colFrame.MouseEnter:Connect(function()
@@ -1866,7 +1984,7 @@ function ContainerMixin:DonutChart(opts)
 		create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }),
 	})
 
-	createChartHeader(wrapper, win, opts.Title, opts.Subtitle)
+	local valueBadge = createChartHeader(wrapper, win, opts.Title, opts.Subtitle)
 
 	local body = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 0),
@@ -2184,7 +2302,7 @@ function ContainerMixin:LineChart(opts)
 		create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }),
 	})
 
-	createChartHeader(wrapper, win, opts.Title, opts.Subtitle)
+	local valueBadge = createChartHeader(wrapper, win, opts.Title, opts.Subtitle)
 
 	local plot = create("Frame", {
 		Size = UDim2.new(1, 0, 0, height),
@@ -2223,12 +2341,21 @@ function ContainerMixin:LineChart(opts)
 		local n = #items
 		if n == 0 then return end
 
+		local minY = opts.Min or 0
+		local maxY = opts.Max or math.max(minY + 1, maxV * 1.25)
+		local spanY = math.max(1, maxY - minY)
+		if opts.ShowCurrent ~= false then
+			local latest = items[n].Value
+			valueBadge.Text = formatNumber(latest, opts.Decimals or 0) .. (opts.Suffix or "")
+			valueBadge.Visible = true
+		end
+
 		local w = math.max(10, canvas.AbsoluteSize.X)
 		local h = math.max(10, canvas.AbsoluteSize.Y)
 		local pts = {}
 		for i, item in ipairs(items) do
 			local rx = n > 1 and ((i - 1) / (n - 1)) or 0.5
-			local ry = 1 - math.clamp(item.Value / maxV, 0, 1)
+			local ry = 1 - math.clamp((item.Value - minY) / spanY, 0, 1)
 			pts[i] = { x = rx * w, y = ry * h, rx = rx, ry = ry, item = item }
 		end
 
@@ -2309,6 +2436,9 @@ end
 function N51va:Window(opts)
 	opts = opts or {}
 	local theme = mergeTable(N51va.DefaultTheme, opts.Theme)
+	if opts.Theme and opts.Theme.Accent and not opts.Theme.TrackOn then
+		theme.TrackOn = opts.Theme.Accent
+	end
 
 	local win = {
 		Theme = theme,
@@ -3434,8 +3564,8 @@ function N51va:Window(opts)
 		local bg = self.Theme.WindowBg
 		local patch = {
 			TextPrimary = primary,
-			TextSecondary = secondary or primary:Lerp(bg, 0.30),
-			TextMuted = muted or primary:Lerp(bg, 0.55),
+			TextSecondary = secondary or primary:Lerp(bg, 0.22),
+			TextMuted = muted or primary:Lerp(bg, 0.42),
 		}
 		self:SetTheme(patch)
 	end
@@ -3481,9 +3611,11 @@ function N51va:Window(opts)
 				sec._scrollFrame.CanvasPosition = Vector2.zero
 				sec._scrollFrame.AutomaticSize = Enum.AutomaticSize.Y
 				sec._scrollFrame.Size = UDim2.new(1, 0, 0, 0)
+				sec._scrollFrame.Position = UDim2.fromOffset(0, 0)
 			else
 				sec._scrollFrame.AutomaticSize = Enum.AutomaticSize.None
-				sec._scrollFrame.Size = UDim2.fromScale(1, 1)
+				sec._scrollFrame.Size = UDim2.new(1, -4, 1, -8)
+				sec._scrollFrame.Position = UDim2.fromOffset(0, 4)
 			end
 		end
 		if sec._fixedH then
@@ -3514,12 +3646,13 @@ function N51va:Window(opts)
 			ScrollingEnabled = true,
 			ScrollBarThickness = 3,
 			ScrollBarImageColor3 = theme.TrackOff,
+			ScrollBarImageTransparency = 0.35,
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			CanvasSize = UDim2.new(),
 			Visible = false,
 			Parent = parentHost,
 		}, {
-			create("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 6) }),
+			create("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 10) }),
 		})
 		local routeLayout = create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -3699,13 +3832,15 @@ function N51va:Window(opts)
 			local secScroll = nil
 			if fixedH then
 				secScroll = create("ScrollingFrame", {
-					Size = secNoSlide and UDim2.new(1, 0, 0, 0) or UDim2.fromScale(1, 1),
+					Size = secNoSlide and UDim2.new(1, 0, 0, 0) or UDim2.new(1, -4, 1, -8),
+					Position = secNoSlide and UDim2.fromOffset(0, 0) or UDim2.fromOffset(0, 4),
 					AutomaticSize = secNoSlide and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
 					BackgroundTransparency = 1,
 					BorderSizePixel = 0,
 					ScrollingEnabled = not secNoSlide,
 					ScrollBarThickness = secNoSlide and 0 or 2,
 					ScrollBarImageColor3 = win.Theme.TrackOff,
+					ScrollBarImageTransparency = 0.4,
 					AutomaticCanvasSize = Enum.AutomaticSize.Y,
 					CanvasSize = UDim2.new(),
 					Parent = secFrame,
@@ -3803,20 +3938,20 @@ function N51va:Window(opts)
 			subRoute.Page.ScrollingEnabled = false
 
 			local subTitle = subOpts.Title or "SubRoute"
-			local pillW = TextService:GetTextSize(subTitle, 11, win.Theme.Font, Vector2.new(1000, 26)).X
+			local pillW = TextService:GetTextSize(subTitle, 11, win.Theme.FontBold, Vector2.new(1000, 26)).X
 			local pill = create("TextButton", {
 				Size = UDim2.fromOffset(math.ceil(pillW) + 24, 26),
 				BackgroundColor3 = win.Theme.ControlBg,
 				BorderSizePixel = 0,
 				AutoButtonColor = false,
-				Font = win.Theme.Font,
+				Font = win.Theme.FontBold,
 				Text = subTitle,
 				TextSize = 11,
-				TextColor3 = win.Theme.TextMuted,
+				TextColor3 = win.Theme.TextSecondary,
 				Parent = self._subBar,
 			}, {
 				create("UICorner", { CornerRadius = UDim.new(0, 5) }),
-				create("UIStroke", { Color = win.Theme.Border, Thickness = 1 }),
+				create("UIStroke", { Color = win.Theme.BorderHover, Transparency = 0.25, Thickness = 1 }),
 			})
 			subRoute._pill = pill
 			subRoute._pillStroke = pill:FindFirstChildOfClass("UIStroke")
@@ -3827,12 +3962,12 @@ function N51va:Window(opts)
 					local on = sr == subRoute
 					sr.Page.Visible = on
 					tween(sr._pill, TWEEN_FAST, {
-						BackgroundColor3 = on and win.Theme.TrackOff or win.Theme.ControlBg,
-						TextColor3 = on and win.Theme.Accent or win.Theme.TextMuted,
+						BackgroundColor3 = on and win.Theme.Accent or win.Theme.ControlBg,
+						TextColor3 = on and contrastOn(win.Theme.Accent) or win.Theme.TextSecondary,
 					})
 					tween(sr._pillStroke, TWEEN_FAST, {
-						Color = on and win.Theme.Accent or win.Theme.Border,
-						Transparency = on and 0.55 or 0,
+						Color = on and win.Theme.Accent or win.Theme.BorderHover,
+						Transparency = on and 0 or 0.25,
 					})
 				end
 			end
