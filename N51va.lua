@@ -2323,6 +2323,7 @@ function N51va:Window(opts)
 		_popupOwner = nil,
 		_popupOnClose = nil,
 		_visible = true,
+		_alignRows = (opts.AlignRows ~= false),
 	}
 
 	function win:_trackConn(conn)
@@ -3499,7 +3500,9 @@ function N51va:Window(opts)
 		routeOpts = routeOpts or {}
 		local isNoSlide = routeOpts.NoSlide
 		if isNoSlide == nil then isNoSlide = tab._noSlide end
-		local alignRows = routeOpts.AlignRows ~= false
+		local alignRows = routeOpts.AlignRows
+		if alignRows == nil then alignRows = tab._alignRows end
+		alignRows = (alignRows ~= false)
 
 		local routePage = create("ScrollingFrame", {
 			Size = UDim2.fromScale(1, 1),
@@ -3912,9 +3915,17 @@ function N51va:Window(opts)
 		if initialNoSlide == nil and tabSectionObj then
 			initialNoSlide = tabSectionObj.NoSlide
 		end
+		local initialAlignRows = tabOpts.AlignRows
+		if initialAlignRows == nil and tabSectionObj then
+			initialAlignRows = tabSectionObj.AlignRows
+		end
+		if initialAlignRows == nil then
+			initialAlignRows = win._alignRows
+		end
 		local tabObj = {
 			Title = tabOpts.Title or "Tab",
 			_noSlide = initialNoSlide == true,
+			_alignRows = initialAlignRows ~= false,
 			_routes = {},
 			_activeRoute = nil,
 			_allSections = {},
@@ -3929,6 +3940,16 @@ function N51va:Window(opts)
 			end
 			if self._implicitRoute then
 				self._implicitRoute:SetNoSlide(self._noSlide)
+			end
+		end
+
+		function tabObj:SetAlignRows(enabled)
+			self._alignRows = enabled ~= false
+			for _, r in ipairs(self._routes) do
+				r:SetAlignRows(self._alignRows)
+			end
+			if self._implicitRoute then
+				self._implicitRoute:SetAlignRows(self._alignRows)
 			end
 		end
 
@@ -4086,7 +4107,7 @@ function N51va:Window(opts)
 
 		function tabObj:Section(secOpts)
 			if not self._implicitRoute then
-				self._implicitRoute = createRouteContainer(self, routeHost, { Title = "Main" })
+				self._implicitRoute = createRouteContainer(self, routeHost, { Title = "Main", AlignRows = self._alignRows })
 				self._implicitRoute.Page.Visible = true
 			end
 			return self._implicitRoute:Section(secOpts)
@@ -4112,8 +4133,11 @@ function N51va:Window(opts)
 		}, { create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 6) }) })
 		win:_bindTheme(hdr, "TextColor3", "TextMuted")
 
+		local secAlignRows = secOpts.AlignRows
+		if secAlignRows == nil then secAlignRows = win._alignRows end
 		local secObj = {
 			NoSlide = secOpts.NoSlide == true,
+			AlignRows = secAlignRows ~= false,
 			_tabs = {},
 		}
 		function secObj:Tab(tabOpts)
@@ -4126,6 +4150,12 @@ function N51va:Window(opts)
 			self.NoSlide = enabled == true
 			for _, t in ipairs(self._tabs) do
 				t:SetNoSlide(self.NoSlide)
+			end
+		end
+		function secObj:SetAlignRows(enabled)
+			self.AlignRows = enabled ~= false
+			for _, t in ipairs(self._tabs) do
+				t:SetAlignRows(self.AlignRows)
 			end
 		end
 		return secObj
