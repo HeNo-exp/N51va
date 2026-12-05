@@ -1,5 +1,12 @@
-root: ./
+$schema: https://api.gitbook.com/gitbook-docs.yaml
 
-structure:
-  readme: README.md
-  summary: SUMMARY.md
+site:
+  title: N51va UI Library
+  structure:
+    - type: space
+      key: n51va-docs
+      title: Documentation
+      path: docs
+      default: true
+      content:
+        directory: ./
