@@ -3,9 +3,17 @@ site:
   title: N51va UI Library
   structure:
     - type: space
-      key: n51va-docs
-      title: Documentation
-      path: docs
+      key: n51va-en
+      title: English
+      path: en
       default: true
       content:
-        directory: ./
+        directory: ./docs/en
+        language: en
+    - type: space
+      key: n51va-ko
+      title: 한국어
+      path: ko
+      content:
+        directory: ./docs/ko
+        language: ko
