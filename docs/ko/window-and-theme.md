@@ -1,5 +1,7 @@
 # Window API, 테마 토큰, 검색(Ctrl+F) & Flags
 
+![Window 제어, 실시간 테마 ColorPicker 및 Ctrl+F 검색바](./assets/settings-theme.png)
+
 ---
 
 ## `N51va:Window(opts)` 옵션

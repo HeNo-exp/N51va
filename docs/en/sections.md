@@ -2,6 +2,8 @@
 
 `Section` is the top-level card inside a route/tab, while `Card` nests grouped controls inside a `Section`. Both share all element methods and support **`MainIcon`** background watermarks.
 
+![70% + 30% Section Layout with Nested Card + MainIcon Watermark](./assets/cards-masonry.png)
+
 ---
 
 ## `Section` Options & Proportional Sizing

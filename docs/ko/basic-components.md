@@ -2,6 +2,8 @@
 
 `Section`과 `Card` 모두 아래의 컴포넌트를 동일하게 호출할 수 있으며, 생성된 모든 항목은 상단 검색(`Search`) 인덱스에 자동 등록됩니다.
 
+![KPI Stat 카드 + MainIcon 워터마크 및 ButtonRow](./assets/showcase-bento.png)
+
 ---
 
 ## `Heading` & `Subheading`

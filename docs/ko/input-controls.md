@@ -2,6 +2,8 @@
 
 모든 입력 컨트롤은 `Flag` 지정 시 초기값과 변경값이 `Win.Flags[Flag]`에 자동 저장됩니다.
 
+![Toggle, Slider 및 Keybind 컨트롤 예시](./assets/elements-gunmods.png)
+
 ---
 
 ## `Toggle` (온/오프 스위치)

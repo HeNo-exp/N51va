@@ -2,6 +2,8 @@
 
 All three charts consume the same normalized `Data` format, show exact values & percentage tooltips on hover, and support live animated updates via `:SetData(newData)`.
 
+![BarChart, DonutChart & LineChart Showcase](./assets/showcase-bento.png)
+
 ---
 
 ## Data Format

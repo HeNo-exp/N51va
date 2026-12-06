@@ -2,6 +2,8 @@
 
 When a tab grows large, split its features across top-bar **Routes** (`tab:Route()`). N51va also supports **nested sub-routes** inside any route (`route:Route()`), rendering a secondary pill bar automatically.
 
+![Top Route Navigation Bar (Mod & Switcher, Cosmetics & Audio, Effects & Logs)](./assets/elements-gunmods.png)
+
 ---
 
 ## Top-Level `tab:Route(opts)`

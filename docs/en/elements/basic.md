@@ -2,6 +2,8 @@
 
 Both `Section` and `Card` expose all element constructors below. Every element is indexed automatically for the top `Ctrl+F` search bar.
 
+![KPI Stat Cards with MainIcon Watermarks & ButtonRow](../assets/showcase-bento.png)
+
 ---
 
 ## `Heading` & `Subheading`

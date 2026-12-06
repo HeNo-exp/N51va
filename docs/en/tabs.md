@@ -2,6 +2,8 @@
 
 Use `TabSection` to group sidebar items under uppercase section labels, and `Tab` for each rounded navigation pill in the left sidebar.
 
+![Sidebar TabSections, Active Pill & LIVE Badge](./assets/showcase-bento.png)
+
 ---
 
 ## Layout Property Inheritance

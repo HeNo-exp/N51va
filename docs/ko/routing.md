@@ -2,6 +2,8 @@
 
 한 탭 안에 기능이 많아질 때는 `Route`를 사용해 본문 상단에 서브탭 바를 만들 수 있습니다. N51va는 **Route 안에 또 다른 Route를 중첩(`route:Route()`)** 하는 것도 지원합니다.
 
+![상단 Route 네비게이션 바 예시](./assets/elements-gunmods.png)
+
 ---
 
 ## 기본 `Route` 생성 및 전환

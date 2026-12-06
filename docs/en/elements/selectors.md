@@ -1,5 +1,7 @@
 # Dropdown, Picker & ColorPicker
 
+![Picker Chips, ColorPicker & ButtonRow](../assets/settings-theme.png)
+
 ---
 
 ## `Dropdown` (Single / Multi + Inline `ActionIcon`)

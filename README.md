@@ -2,6 +2,8 @@
 
 Modern, single-file Roblox Luau UI library featuring a **12-Column Bento Grid**, giant **`MainIcon` card watermarks**, **interactive Bar/Donut/Line charts**, **coalescing notifications**, **`Ctrl+F` search**, and **live theming**.
 
+![N51va Dashboard Showcase](./docs/en/assets/showcase-bento.png)
+
 - **Documentation (English):** [docs/en/README.md](./docs/en/README.md)
 - **문서 (한국어):** [docs/ko/README.md](./docs/ko/README.md)
 - **Source:** [N51va.lua](./N51va.lua)

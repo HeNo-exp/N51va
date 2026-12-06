@@ -2,6 +2,12 @@
 
 **12-Column Grid**는 대시보드나 복잡한 설정 화면에서 각 카드의 **시작 열(`x`), 시작 행(`y`), 열 너비(`w`), 행 높이(`h`)** 를 12열 그리드 단위로 자유롭게 배치하고, 런타임에 프리셋을 통째로 스왑할 수 있는 레이아웃 시스템입니다.
 
+![기본 12-Column Bento Grid 배치](./assets/showcase-bento.png)
+
+*`route:SetGridLayout(gridSwapped, true)` 호출로 실시간 재배열한 모습:*
+
+![스왑된 12-Column Bento Grid 배치](./assets/grid-bento.png)
+
 ---
 
 ## 왜 12-Column Grid를 쓰나요?

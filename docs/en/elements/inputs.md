@@ -2,6 +2,8 @@
 
 Passing `Flag = "KeyName"` on any input control initializes `Window.Flags["KeyName"]` and keeps it synchronized whenever the value changes.
 
+![Toggles, Sliders & Keybind Controls](../assets/elements-gunmods.png)
+
 ---
 
 ## `Toggle`

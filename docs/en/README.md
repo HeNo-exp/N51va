@@ -4,6 +4,8 @@
 
 > **Language:** You are viewing the **English** documentation. Use the top site switcher to switch to **한국어**.
 
+![N51va 12-Column Orbit Bento Showcase](./assets/showcase-bento.png)
+
 ---
 
 ## Booting the Library

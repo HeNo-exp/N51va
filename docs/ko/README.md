@@ -4,6 +4,8 @@
 
 > **언어 전환:** 현재 **한국어** 문서를 보고 계십니다. 상단 언어 선택기에서 **English**로 전환할 수 있습니다.
 
+![N51va 12-Column Orbit Bento 대시보드 예시](./assets/showcase-bento.png)
+
 ---
 
 ## 설치 및 로드 방법

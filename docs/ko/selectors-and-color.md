@@ -1,5 +1,7 @@
 # 선택 & 색상 컨트롤 (Dropdown / Picker / ColorPicker)
 
+![Picker 칩, ColorPicker 및 ButtonRow 예시](./assets/settings-theme.png)
+
 ---
 
 ## `Dropdown` (드롭다운 목록 + 인라인 `ActionIcon`)

@@ -2,6 +2,10 @@
 
 `Win:Notify(opts)`는 우측 하단에 애니메이션 토스트 알림을 띄웁니다. 게임 루프나 FPS 모니터에서 실수로 초당 수십~수백 번 호출되더라도 화면을 도배하지 않도록 **자동 중복 병합(`MaxDuplicates`)** 을 기본 탑재하고 있습니다.
 
+![토스트 알림 예시](./assets/notify-toast.png)
+
+![알림 설정 센터 (Stack/Overlap, 지속 시간, 중복 병합)](./assets/settings-theme.png)
+
 ---
 
 ## 표시 모드 2가지

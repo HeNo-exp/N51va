@@ -2,6 +2,8 @@
 
 세 차트 모두 **공통 `Data` 형식**을 사용하며, 마우스를 올리면 정확한 값과 백분율(`%`) 툴팁 + 상단 값 배지를 띄우고 `:SetData(newData)` 호출 시 실시간으로 차트를 다시 그립니다.
 
+![BarChart, DonutChart & LineChart 통합 화면](./assets/showcase-bento.png)
+
 ---
 
 ## 공통 데이터 형식 (`Data`)

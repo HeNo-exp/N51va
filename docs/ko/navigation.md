@@ -2,6 +2,8 @@
 
 N51va UI는 **5단계 계층 구조**로 동작합니다.
 
+![사이드바 TabSection, 둥근 활성 필 및 LIVE 배지](./assets/showcase-bento.png)
+
 ```
 Window
  └─ TabSection          -- 사이드바 그룹 헤더 (예: "OVERVIEW", "COMBAT", "SYSTEM")

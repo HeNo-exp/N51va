@@ -2,6 +2,8 @@
 
 `N51va:Window(opts)` creates the root `ScreenGui`, draggable header bar, resize handle (bottom-right), sidebar, top search input (`Ctrl+F`), and bottom `LocalPlayer` footer.
 
+![Window Controls, Live Theme & Keybind Settings](./assets/settings-theme.png)
+
 ---
 
 ## Creating a Window

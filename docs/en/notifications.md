@@ -2,6 +2,10 @@
 
 `Window:Notify(opts)` displays animated toast cards in the bottom-right corner and includes **automatic burst coalescing (`MaxDuplicates`)** so rapid loops never flood the screen.
 
+![Toast Notification](./assets/notify-toast.png)
+
+![Notification Center Configuration (Stack/Overlap, Duration, Max Duplicate Burst)](./assets/settings-theme.png)
+
 ---
 
 ## Notification Modes

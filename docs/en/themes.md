@@ -1,5 +1,7 @@
 # Themes, Search (Ctrl+F) & Flags
 
+![Live Theme Controls, Accent ColorPicker & Ctrl+F Search Bar](./assets/settings-theme.png)
+
 ---
 
 ## Live Theme Updates

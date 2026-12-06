@@ -2,6 +2,12 @@
 
 The **12-Column Grid** lets you position and size every `Section` card freely using `{ x, y, w, h }` grid coordinates, with live animated layout swapping via `SetGridLayout()`.
 
+![Default 12-Column Bento Grid Layout](./assets/showcase-bento.png)
+
+*Live swapped preset using `route:SetGridLayout(gridSwapped, true)`:*
+
+![Swapped 12-Column Bento Grid Layout](./assets/grid-bento.png)
+
 ---
 
 ## Why 12 Columns?

@@ -2,6 +2,8 @@
 
 `Section`은 페이지 안의 메인 카드이며, `Card`는 `Section` 안에 소그룹을 한 번 더 묶을 때 사용하는 서브카드입니다. 둘 다 동일한 컨트롤 생성 메서드(`Toggle`, `Slider`, `Stat`, `BarChart` 등)와 **`MainIcon` 워터마크**를 지원합니다.
 
+![70% + 30% 섹션 비율과 중첩 Card + MainIcon 워터마크](./assets/cards-masonry.png)
+
 ---
 
 ## `Section` 옵션 및 레이아웃 모드 3종
